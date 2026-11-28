@@ -5,7 +5,7 @@ protocol InternetChecking {
     func isReachable() async -> Bool
 }
 
-/// TLS must complete through Wi-Fi with normal certificate validation. No account data is sent.
+/// TLS uses the system network path and normal certificate validation. No account data is sent.
 struct InternetConnectivity: InternetChecking {
     typealias Probe = (String) async -> Bool
     private let probe: Probe
@@ -25,9 +25,7 @@ struct InternetConnectivity: InternetChecking {
     static func probe(_ host: String) async -> Bool {
         await withCheckedContinuation { continuation in
             let queue = DispatchQueue(label: "WiFiSwitch.internet-probe")
-            let parameters = NWParameters.tls
-            parameters.requiredInterfaceType = .wifi
-            let connection = NWConnection(host: NWEndpoint.Host(host), port: 443, using: parameters)
+            let connection = NWConnection(host: NWEndpoint.Host(host), port: 443, using: .tls)
             let completion = ProbeCompletion(connection: connection, continuation: continuation)
             connection.stateUpdateHandler = { state in
                 switch state {
